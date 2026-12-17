@@ -6,20 +6,41 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Opening ERYDON</title>
+  <link rel="canonical" href="https://www.erydon.co.uk/">
+  <noscript><meta http-equiv="refresh" content="0; url=https://www.erydon.co.uk/"></noscript>
   <script>
     (() => {
       const incoming = new URL(window.location.href);
-      const marker = "_erydon_www";
-      const returning = incoming.searchParams.get(marker) === "20261026";
-      const destination = new URL(returning
-        ? "https://erydon-v1-6.oliesharp.chatgpt.site/"
-        : "https://www.erydon.co.uk/");
-      destination.pathname = ["/index.html", "/docs/index.html"].includes(incoming.pathname)
-        ? "/" : incoming.pathname;
+      const destination = new URL("https://www.erydon.co.uk/");
+      let path = incoming.pathname;
+      if (incoming.hostname === "erydon-mod.github.io") {
+        path = path.replace(/^\/website(?=\/|$)/, "");
+      }
+      path = path.replace(/^\/+/, "/");
+      const home = ["/index.html", "/404.html", "/docs", "/docs/", "/docs/index.html", "/docs/404.html"];
+      destination.pathname = home.includes(path) ? "/" : path;
       destination.search = incoming.search;
       destination.hash = incoming.hash;
-      if (returning) destination.searchParams.delete(marker);
-      else destination.searchParams.set(marker, "20261026");
+
+      // A cached www-to-apex redirect can send visitors back to this page.
+      const marker = "_erydon_www";
+      const legacy = destination.searchParams.get(marker) === "20261026";
+      if (legacy) destination.searchParams.delete(marker);
+      let returning = legacy || incoming.hostname === destination.hostname;
+      try {
+        const key = "erydon.lastRedirect";
+        const now = Date.now();
+        const last = JSON.parse(sessionStorage.getItem(key) || "null");
+        if (last && last.path === destination.pathname && now - last.time < 10000) {
+          returning = true;
+        }
+        if (returning) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, JSON.stringify({ path: destination.pathname, time: now }));
+      } catch {
+        // Keep loop protection even if browser storage is disabled.
+        if (!returning) destination.searchParams.set(marker, "20261026");
+      }
+      if (returning) destination.hostname = "erydon-v1-6.oliesharp.chatgpt.site";
       window.location.replace(destination.href);
     })();
   </script>
@@ -35,7 +56,7 @@
   <main>
     <h1>ERYDON</h1>
     <p>Opening the website.</p>
-    <a href="https://www.erydon.co.uk/?_erydon_www=20261026">Continue to the website</a>
+    <a href="https://www.erydon.co.uk/">Continue to the website</a>
     <noscript><p>If this returns here, <a href="https://erydon-v1-6.oliesharp.chatgpt.site/">use the alternate address</a>.</p></noscript>
   </main>
 </body>
